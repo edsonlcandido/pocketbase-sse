@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <DistributionDir Condition="'$(DistributionDir)' == ''">$(MSBuildProjectDirectory)\..\dist</DistributionDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Target Name="AssemblePocketBaseDistribution"
+          AfterTargets="Publish"
+          Condition="'$(AssemblePocketBaseDistribution)' != 'false'">
+    <MakeDir Directories="$(DistributionDir)" />
+    <RemoveDir Directories="$(DistributionDir)\pb_public" />
+    <MakeDir Directories="$(DistributionDir)\pb_public" />
+    <ItemGroup>
+      <BlazorPublishFile Include="$(PublishDir)wwwroot\**\*" />
+      <PocketBaseMigration Include="$(MSBuildProjectDirectory)\..\pocketbase\pb_migrations\**\*" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(BlazorPublishFile)"
+      DestinationFiles="@(BlazorPublishFile->'$(DistributionDir)\pb_public\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy
+      SourceFiles="$(MSBuildProjectDirectory)\..\pocketbase\pocketbase.exe"
+      DestinationFolder="$(DistributionDir)" />
+    <Copy
+      SourceFiles="@(PocketBaseMigration)"
+      DestinationFiles="@(PocketBaseMigration->'$(DistributionDir)\pb_migrations\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
+</Project>

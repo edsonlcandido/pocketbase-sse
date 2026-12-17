@@ -1,0 +1,17 @@
+﻿@page "/"
+@inject PocketBaseAuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Início | PocketBase SSE</PageTitle>
+
+<div class="loading-panel" role="status">
+    <span class="loading-indicator" aria-hidden="true"></span>
+    <p>Preparando seu espaço...</p>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Navigation.NavigateTo(Auth.IsAuthenticated ? "/dashboard" : "/login", replace: true);
+    }
+}

@@ -1,0 +1,145 @@
+@page "/register"
+@inject PocketBaseAuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Criar conta | PocketBase SSE</PageTitle>
+
+<section class="auth-layout">
+    <div class="auth-intro">
+        <span class="eyebrow"><i aria-hidden="true">auto_awesome</i> COMECE POR AQUI</span>
+        <h1>Um espaço seu, <span>feito para avançar.</span></h1>
+        <p>Crie sua conta para acessar seu dashboard e manter tudo organizado.</p>
+        <div class="intro-note">
+            <span class="intro-note-icon" aria-hidden="true"><i>bolt</i></span>
+            <span>Leva só um momento. Você já entra ao concluir o cadastro.</span>
+        </div>
+    </div>
+
+    <div class="auth-card">
+        <div class="card-heading">
+            <span class="eyebrow"><i aria-hidden="true">person_add</i> NOVA CONTA</span>
+            <h2>Criar conta</h2>
+            <p>Preencha seus dados para começar.</p>
+        </div>
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-error" role="alert">@_error</div>
+        }
+
+        <EditForm Model="_form" OnValidSubmit="SubmitAsync" class="auth-form">
+            <DataAnnotationsValidator />
+
+            <div class="auth-field">
+                <div class="field label border">
+                    <InputText id="register-name" @bind-Value="_form.Name" autocomplete="name" placeholder=" " />
+                    <label for="register-name">Nome</label>
+                </div>
+                <ValidationMessage For="@(() => _form.Name)" />
+            </div>
+
+            <div class="auth-field">
+                <div class="field label border">
+                    <InputText id="register-email" @bind-Value="_form.Email" autocomplete="email" placeholder=" " />
+                    <label for="register-email">Email</label>
+                </div>
+                <ValidationMessage For="@(() => _form.Email)" />
+            </div>
+
+            <div class="auth-field">
+                <div class="field label border">
+                    <InputText id="register-password" @bind-Value="_form.Password" type="password" autocomplete="new-password" placeholder=" " />
+                    <label for="register-password">Senha (mínimo 8 caracteres)</label>
+                </div>
+                <ValidationMessage For="@(() => _form.Password)" />
+            </div>
+
+            <div class="auth-field">
+                <div class="field label border">
+                    <InputText id="register-confirm-password" @bind-Value="_form.PasswordConfirm" type="password" autocomplete="new-password" placeholder=" " />
+                    <label for="register-confirm-password">Confirmar senha</label>
+                </div>
+                <ValidationMessage For="@(() => _form.PasswordConfirm)" />
+            </div>
+
+            <button class="button large button-wide" type="submit" disabled="@_submitting">
+                <i aria-hidden="true">person_add</i><span>@(_submitting ? "Criando conta..." : "Criar minha conta")</span>
+            </button>
+        </EditForm>
+
+        <p class="auth-switch">Já tem uma conta? <NavLink href="/login">Entrar</NavLink></p>
+    </div>
+</section>
+
+@code {
+    private readonly RegisterForm _form = new();
+    private string? _error;
+    private bool _submitting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Auth.InitializeAsync();
+            if (Auth.IsAuthenticated)
+            {
+                Navigation.NavigateTo("/dashboard", replace: true);
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Não foi possível conectar ao PocketBase. Tente novamente quando o servidor estiver disponível.";
+        }
+        catch (JSException)
+        {
+            _error = "Não foi possível acessar a sessão do navegador.";
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _error = null;
+
+        try
+        {
+            await Auth.RegisterAsync(_form.Name, _form.Email, _form.Password);
+            Navigation.NavigateTo("/dashboard", replace: true);
+        }
+        catch (PocketBaseApiException exception)
+        {
+            _error = exception.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Não foi possível conectar ao PocketBase. Verifique a conexão e tente novamente.";
+        }
+        catch (JSException)
+        {
+            _error = "A conta foi criada, mas não foi possível salvar a sessão neste navegador. Entre com seu email e senha.";
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class RegisterForm
+    {
+        [Required(ErrorMessage = "Informe seu nome.")]
+        [StringLength(255, ErrorMessage = "O nome deve ter até 255 caracteres.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe seu email.")]
+        [EmailAddress(ErrorMessage = "Informe um email válido.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Crie uma senha.")]
+        [MinLength(8, ErrorMessage = "A senha deve ter pelo menos 8 caracteres.")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Confirme sua senha.")]
+        [Compare(nameof(Password), ErrorMessage = "As senhas não conferem.")]
+        public string PasswordConfirm { get; set; } = string.Empty;
+    }
+}

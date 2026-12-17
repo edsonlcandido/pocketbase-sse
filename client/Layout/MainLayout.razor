@@ -1,0 +1,98 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject PocketBaseAuthService Auth
+@inject NavigationManager Navigation
+
+<div class="app-shell">
+    <header class="topbar">
+        <NavLink class="brand" href="/" Match="NavLinkMatch.All">
+            <span class="brand-mark" aria-hidden="true"><i>forum</i></span>
+            <span class="brand-name">PocketBase <span>SSE</span></span>
+        </NavLink>
+
+        <nav class="topbar-actions" aria-label="Navegação principal">
+            @if (Auth.IsAuthenticated)
+            {
+                <NavLink class="nav-link" href="/dashboard">
+                    <i aria-hidden="true">space_dashboard</i><span>Visão geral</span>
+                </NavLink>
+                <NavLink class="nav-link" href="/messages">
+                    <i aria-hidden="true">chat_bubble</i><span>Mensagens</span>
+                </NavLink>
+                <span class="nav-divider" aria-hidden="true"></span>
+                <button class="button fill border small logout-button" @onclick="LogoutAsync">
+                    <i aria-hidden="true">logout</i><span>Sair</span>
+                </button>
+            }
+            else
+            {
+                <NavLink class="nav-link" href="/login">Entrar</NavLink>
+                <NavLink class="button fill border small" href="/register">
+                    <i aria-hidden="true">person_add</i><span>Criar conta</span>
+                </NavLink>
+            }
+        </nav>
+    </header>
+
+    @if (_connectionError is not null)
+    {
+        <aside class="connection-banner" role="status">
+            <i aria-hidden="true">cloud_off</i><span>@_connectionError</span>
+        </aside>
+    }
+
+    <main class="page-content">
+        @Body
+    </main>
+
+    <footer class="site-footer">
+        <span class="footer-brand"><i aria-hidden="true">forum</i>PocketBase SSE</span>
+        <span>Seu espaço, em um só lugar.</span>
+    </footer>
+</div>
+
+@code {
+    private string? _connectionError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.AuthenticationStateChanged += HandleAuthenticationStateChanged;
+
+        try
+        {
+            await Auth.InitializeAsync();
+        }
+        catch (HttpRequestException)
+        {
+            _connectionError = "Não foi possível conectar ao PocketBase. Confira se o servidor está em execução.";
+        }
+        catch (JSException)
+        {
+            _connectionError = "Não foi possível restaurar a sessão neste navegador.";
+        }
+    }
+
+    private void HandleAuthenticationStateChanged()
+    {
+        _connectionError = null;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LogoutAsync()
+    {
+        try
+        {
+            await Auth.LogoutAsync();
+            Navigation.NavigateTo("/login", replace: true);
+        }
+        catch (JSException)
+        {
+            _connectionError = "Não foi possível encerrar a sessão neste navegador.";
+        }
+    }
+
+    public void Dispose()
+    {
+        Auth.AuthenticationStateChanged -= HandleAuthenticationStateChanged;
+    }
+}

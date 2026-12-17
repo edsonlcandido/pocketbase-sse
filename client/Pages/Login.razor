@@ -1,0 +1,120 @@
+@page "/login"
+@inject PocketBaseAuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Entrar | PocketBase SSE</PageTitle>
+
+<section class="auth-layout">
+    <div class="auth-intro">
+        <span class="eyebrow"><i aria-hidden="true">waving_hand</i> BEM-VINDO DE VOLTA</span>
+        <h1>Seu trabalho continua <span>daqui.</span></h1>
+        <p>Entre para acessar seu espaço e acompanhar tudo em um só lugar.</p>
+        <div class="intro-note">
+            <span class="intro-note-icon" aria-hidden="true"><i>verified_user</i></span>
+            <span>Seus dados ficam protegidos pela sua conta.</span>
+        </div>
+    </div>
+
+    <div class="auth-card">
+        <div class="card-heading">
+            <span class="eyebrow"><i aria-hidden="true">lock_open</i> ACESSO À CONTA</span>
+            <h2>Entrar</h2>
+            <p>Use seu email e sua senha para continuar.</p>
+        </div>
+
+        @if (_error is not null)
+        {
+            <div class="alert alert-error" role="alert">@_error</div>
+        }
+
+        <EditForm Model="_form" OnValidSubmit="SubmitAsync" class="auth-form">
+            <DataAnnotationsValidator />
+
+            <div class="auth-field">
+                <div class="field label border">
+                    <InputText id="login-email" @bind-Value="_form.Email" autocomplete="email" placeholder=" " />
+                    <label for="login-email">Email</label>
+                </div>
+                <ValidationMessage For="@(() => _form.Email)" />
+            </div>
+
+            <div class="auth-field">
+                <div class="field label border">
+                    <InputText id="login-password" @bind-Value="_form.Password" type="password" autocomplete="current-password" placeholder=" " />
+                    <label for="login-password">Senha</label>
+                </div>
+                <ValidationMessage For="@(() => _form.Password)" />
+            </div>
+
+            <button class="button large button-wide" type="submit" disabled="@_submitting">
+                <i aria-hidden="true">login</i><span>@(_submitting ? "Entrando..." : "Entrar na conta")</span>
+            </button>
+        </EditForm>
+
+        <p class="auth-switch">Ainda não tem uma conta? <NavLink href="/register">Criar conta</NavLink></p>
+    </div>
+</section>
+
+@code {
+    private readonly LoginForm _form = new();
+    private string? _error;
+    private bool _submitting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Auth.InitializeAsync();
+            if (Auth.IsAuthenticated)
+            {
+                Navigation.NavigateTo("/dashboard", replace: true);
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Não foi possível conectar ao PocketBase. Tente novamente quando o servidor estiver disponível.";
+        }
+        catch (JSException)
+        {
+            _error = "Não foi possível acessar a sessão do navegador.";
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        _submitting = true;
+        _error = null;
+
+        try
+        {
+            await Auth.LoginAsync(_form.Email, _form.Password);
+            Navigation.NavigateTo("/dashboard", replace: true);
+        }
+        catch (PocketBaseApiException exception)
+        {
+            _error = exception.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Não foi possível conectar ao PocketBase. Verifique a conexão e tente novamente.";
+        }
+        catch (JSException)
+        {
+            _error = "O login foi validado, mas não foi possível salvar a sessão neste navegador.";
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private sealed class LoginForm
+    {
+        [Required(ErrorMessage = "Informe seu email.")]
+        [EmailAddress(ErrorMessage = "Informe um email válido.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe sua senha.")]
+        public string Password { get; set; } = string.Empty;
+    }
+}

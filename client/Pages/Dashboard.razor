@@ -1,0 +1,110 @@
+@page "/dashboard"
+@inject PocketBaseAuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard | PocketBase SSE</PageTitle>
+
+@if (_initializing)
+{
+    <div class="loading-panel">
+        <span class="loading-indicator" aria-hidden="true"></span>
+        <p>Carregando seu dashboard...</p>
+    </div>
+}
+else if (_error is not null)
+{
+    <div class="alert alert-error dashboard-alert" role="alert">@_error</div>
+}
+else if (Auth.Session is { } session)
+{
+    <section class="dashboard">
+        <div class="dashboard-heading">
+            <div>
+                <span class="eyebrow"><i aria-hidden="true">space_dashboard</i> VISÃO GERAL</span>
+                <h1>Olá, @DisplayName(session.Record)<span class="heading-period">.</span></h1>
+                <p>Este é o seu espaço. Que bom ter você por aqui.</p>
+            </div>
+            <div class="welcome-mark" aria-hidden="true"><i>auto_awesome</i></div>
+        </div>
+
+        <div class="dashboard-grid">
+            <article class="dashboard-card account-card">
+                <div class="card-icon card-icon-green" aria-hidden="true"><i>account_circle</i></div>
+                <span class="card-label">SUA CONTA</span>
+                <h2>Perfil pessoal</h2>
+                <p>Seu espaço está pronto para você começar.</p>
+                <div class="profile-summary">
+                    <span class="avatar">@Initials(session.Record)</span>
+                    <span>
+                        <strong>@DisplayName(session.Record)</strong>
+                        <small>@session.Record.Email</small>
+                    </span>
+                </div>
+            </article>
+
+            <article class="dashboard-card">
+                <div class="card-icon card-icon-blue" aria-hidden="true"><i>verified_user</i></div>
+                <span class="card-label">SEGURANÇA</span>
+                <h2>Email</h2>
+                <p>@(session.Record.Verified ? "Seu email foi confirmado." : "Seu email ainda não foi confirmado.")</p>
+                <span class="status-pill @(session.Record.Verified ? "status-success" : "status-pending")">
+                    <span class="status-dot"></span>
+                    @(session.Record.Verified ? "Confirmado" : "Pendente")
+                </span>
+            </article>
+
+            <article class="dashboard-card dashboard-note">
+                <span class="eyebrow"><i aria-hidden="true">check_circle</i> TUDO PRONTO</span>
+                <h2>Um bom começo.</h2>
+                <p>Você entrou com segurança. Seu dashboard pessoal está disponível sempre que precisar.</p>
+                <span class="note-decoration" aria-hidden="true"><i>wb_sunny</i></span>
+            </article>
+        </div>
+    </section>
+}
+
+@code {
+    private bool _initializing = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Auth.InitializeAsync();
+            if (!Auth.IsAuthenticated)
+            {
+                Navigation.NavigateTo("/login", replace: true);
+                return;
+            }
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Não foi possível validar sua sessão. Verifique se o PocketBase está disponível e recarregue a página.";
+        }
+        catch (JSException)
+        {
+            _error = "Não foi possível restaurar a sessão neste navegador.";
+        }
+        finally
+        {
+            _initializing = false;
+        }
+    }
+
+    private static string DisplayName(PocketBaseUser user)
+    {
+        return string.IsNullOrWhiteSpace(user.Name)
+            ? user.Email.Split('@')[0]
+            : user.Name;
+    }
+
+    private static string Initials(PocketBaseUser user)
+    {
+        var name = DisplayName(user).Trim();
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length > 1
+            ? string.Concat(char.ToUpperInvariant(words[0][0]), char.ToUpperInvariant(words[^1][0]))
+            : char.ToUpperInvariant(name[0]).ToString();
+    }
+}
