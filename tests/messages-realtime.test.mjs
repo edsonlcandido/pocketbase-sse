@@ -131,6 +131,15 @@ test("disposal cancels reconnect attempts", async () => {
     assert.equal(sources[0].closed, true);
 });
 
+test("disposal closes the SSE connection without posting to a disconnected client ID", async () => {
+    connection = connect("http://localhost:8090/", "test-token", receiver, {});
+    await sources[0].emit("PB_CONNECT", { clientId: "client-1" });
+    connection.dispose();
+    assert.equal(sources[0].closed, true);
+    assert.equal(requests.length, 1);
+    assert.deepEqual(JSON.parse(requests[0].options.body).subscriptions, ["messages/*"]);
+});
+
 test("scroll follows new messages only near the end, preserves prepends and supports own-send scrolling", () => {
     const container = { scrollHeight: 1000, scrollTop: 100, clientHeight: 200 };
     connection = connect("http://localhost:8090/", "test-token", receiver, container);
