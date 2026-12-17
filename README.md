@@ -95,3 +95,26 @@ docker run --rm -p 8090:8090 -v pocketbase-sse-data:/pb/pb_data pocketbase-sse
 A aplicação fica disponível em `http://localhost:8090`. A imagem publica o
 Blazor WebAssembly em `/pb/pb_public`, aplica as migrações de
 `/pb/pb_migrations` e inicia o PocketBase na porta 8090 do container.
+
+### Diagnóstico de SSE atrás de proxy
+
+O PocketBase mantém o `clientId` associado à conexão SSE na memória do processo.
+Execute uma única instância e verifique se o proxy encaminha o GET e o POST de
+`/api/realtime` à mesma instância. Reinícios e encerramentos de conexão também
+invalidam o ID.
+
+Para verificar se o proxy entrega os eventos sem buffering, execute a partir de
+um cliente com acesso à aplicação:
+
+```powershell
+curl.exe -N --max-time 10 https://SEU-DOMINIO/api/realtime
+```
+
+O evento `PB_CONNECT` deve aparecer imediatamente; o comando encerra após 10
+segundos. No navegador, em **DevTools > Network**, confirme que o GET de
+`/api/realtime` permanece aberto e que o POST seguinte retorna HTTP 204. Não
+compartilhe tokens de autorização ao coletar os detalhes das requisições.
+
+Um POST com HTTP 404 e `Missing or invalid client id` indica que a conexão
+associada já foi encerrada ou não está na instância que recebeu o POST. Se o
+GET estiver aberto, verifique roteamento, buffering e timeouts do proxy.
