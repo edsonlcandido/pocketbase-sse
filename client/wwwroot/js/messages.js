@@ -1,7 +1,6 @@
 export function connect(baseUrl, token, receiver, container) {
     const url = new URL("api/realtime", baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
     let source;
-    let clientId;
     let disposed = false;
     let generation = 0;
     let retry;
@@ -27,7 +26,7 @@ export function connect(baseUrl, token, receiver, container) {
         source = new EventSource(url);
         source.addEventListener("PB_CONNECT", async event => {
             try {
-                clientId = JSON.parse(event.data).clientId;
+                const clientId = JSON.parse(event.data).clientId;
                 request = new AbortController();
                 const response = await fetch(url, {
                     method: "POST",
@@ -107,15 +106,6 @@ export function connect(baseUrl, token, receiver, container) {
             request?.abort();
             source?.close();
             queued = [];
-            if (clientId) {
-                // Closing EventSource releases the connection even if this best-effort unsubscribe fails.
-                fetch(url, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ clientId, subscriptions: [] }),
-                    keepalive: true
-                }).catch(error => console.debug("A conexão SSE já foi encerrada.", error));
-            }
         }
     };
 }
