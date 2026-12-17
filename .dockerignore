@@ -1,0 +1,10 @@
+.git
+.vs
+.agents
+**/bin
+**/obj
+dist
+pocketbase/pb_data
+pocketbase/pocketbase.exe
+tests
+README.md

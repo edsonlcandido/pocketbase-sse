@@ -1,0 +1,17 @@
+# .NET
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Publicação gerada
+/dist/
+
+# Dados locais do PocketBase
+/pocketbase/pb_data/
+/pocketbase/pocketbase.exe
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
